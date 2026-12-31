@@ -8,7 +8,7 @@
 
 [![Platform](https://img.shields.io/badge/HarmonyOS%20NEXT-5.0%2B%20(API%2012%2B)-0A59F7?style=flat-square)](https://developer.huawei.com/)
 [![Core](https://img.shields.io/badge/Core-Mihomo-10B981?style=flat-square)](https://github.com/MetaCubeX/mihomo)
-[![Release](https://img.shields.io/badge/Release-v1.1.1-2563EB?style=flat-square)](https://github.com/xyxkgjx/Clash-NEXT-for-HarmonyOS-NEXT/releases)
+[![Release](https://img.shields.io/badge/Release-v1.1.1-2563EB?style=flat-square)](https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT/releases)
 [![License](https://img.shields.io/badge/License-GPL--3.0-orange?style=flat-square)](LICENSE)
 
 </div>
@@ -85,7 +85,7 @@
 
 ### 方式一：使用开源软件一键签名安装（推荐普通用户）
 适合不安装 DevEco Studio 的用户，通过开源鸿蒙侧载签名工具完成一键签名与安装：
-1. 从 [Releases v1.1.1](https://github.com/xyxkgjx/Clash-NEXT-for-HarmonyOS-NEXT/releases/tag/v1.1.1) 下载 `Clash-Via-v1.1.1-unsigned.hap`；
+1. 从 [Releases v1.1.1](https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT/releases/tag/v1.1.1) 下载 `Clash-Via-v1.1.1-unsigned.hap`；
 2. 设备开启 **开发者模式** 与 **USB 调试 / 无线调试**，连接到电脑；
 3. 下载社区开源一键签名安装工具（如 GitHub 搜索支持 HarmonyOS NEXT 的开源 **Install-HAP / 鸿蒙自签名安装器** 或 `hap-sign-tool` 图形封装工具），在工具内登录华为开发者账号并选择本地 `.hap`，即可自动完成 UDID 绑定、申请证书签名并一键 `hdc install` 到设备。
 
@@ -98,7 +98,7 @@
    ```
 
 ### 方式三：手动下载未签名 HAP 自签名并用 hdc 安装
-1. 前往 [Releases v1.1.1](https://github.com/xyxkgjx/Clash-NEXT-for-HarmonyOS-NEXT/releases/tag/v1.1.1) 下载 `Clash-Via-v1.1.1-unsigned.hap` 及校验文件 `SHA256SUMS.txt`；
+1. 前往 [Releases v1.1.1](https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT/releases/tag/v1.1.1) 下载 `Clash-Via-v1.1.1-unsigned.hap` 及校验文件 `SHA256SUMS.txt`；
 2. 使用华为开发者账号在 [AppGallery Connect](https://developer.huawei.com/) 或 DevEco Studio 中为目标设备 UDID 签发调试证书与 Profile（`.p12` / `.cer` / `.p7b`），利用 `hap-sign-tool` 对 `.hap` 完成签名得到 `Clash-Via-v1.1.1-signed.hap`；
 3. 连接设备（USB 或无线 `hdc tconn <设备IP>:<端口>`）后运行安装：
    ```bash
@@ -106,14 +106,18 @@
    ```
 
 ### 方式四：从源码通过 DevEco Studio 编译运行
-1. 克隆仓库并拉取对应版本的 `mihomo` 核心源码（重新编译 `.a` 静态库时需要 Go 1.24+）：
-   ```bash
-   git clone https://github.com/xyxkgjx/Clash-NEXT-for-HarmonyOS-NEXT.git
-   cd Clash-NEXT-for-HarmonyOS-NEXT
-   git clone --depth=1 --branch v1.19.36 https://github.com/MetaCubeX/mihomo.git core/mihomo
-   ```
-   首次从源码构建时，在 PowerShell 设置 `DEVECO_SDK_HOME` 后运行 `.\core\scripts\build-core-ohos.ps1 -Arch all`，生成双架构静态库。
-2. 使用 DevEco Studio 打开根目录，在 `File → Project Structure → Signing Configs` 登录华为账号并勾选 `Automatically generate signature`，点击右上角 **Run (`entry`)** 自动签名并部署到设备。
+
+本测试分支适用于 Windows x64。安装 Git 和 DevEco Studio（含 Native SDK），在不含空格的目录打开 PowerShell。无需另装 Go。
+
+```powershell
+git clone --branch test/ohos-go-build --single-branch https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT.git ClashVia
+Set-Location ClashVia
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\core\scripts\build-core-ohos.ps1 -Arch all
+```
+
+脚本自动准备 Mihomo v1.19.36 和带鸿蒙补丁的 Go 1.27.5，生成 ARM64、x86_64 静态库。看到 `Core build completed` 后，用 DevEco Studio 打开项目，在 **File → Project Structure → Signing Configs** 登录并开启自动签名，运行 **entry**。构建时会自动检查原生库的 TLS 重定位。
+
+SDK 路径设置、单架构构建和启动验证见 [源码构建说明](docs/BUILD.md)。
 
 ---
 
