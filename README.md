@@ -21,6 +21,56 @@
 
 > **版本说明**　自 v1.1.0 起，Clash NEXT 正式更名为 Clash Via。
 
+### 完整构建说明
+
+本测试分支基于 `v1.1.2-beta.2`，应用版本号保持不变。请将 `test/ohos-go-build` 克隆到新目录，避免旧版静态库和 DevEco 缓存影响测试。**无需另装 Go。**
+
+#### 1. 准备环境
+
+- Windows x64、Git for Windows、Windows PowerShell 5.1 和 `curl.exe`。下方命令也可在 PowerShell 7 中运行。
+- DevEco Studio 和目标版本为 `26.0.1` 的 HarmonyOS SDK，包含 Native SDK。
+- 选择较短且不含空格的项目路径，例如 `D:\src\ClashVia`。DevEco Studio 的安装路径可以有空格。
+
+#### 2. 下载源码并编译内核
+
+在 PowerShell 中进入存放项目的目录，执行以下命令。
+
+```powershell
+git clone --branch test/ohos-go-build --single-branch https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT.git ClashVia
+Set-Location ClashVia
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\core\scripts\build-core-ohos.ps1 -Arch all
+```
+
+脚本会查看 `DEVECO_SDK_HOME`，未设置时尝试 C 盘、D 盘的常见安装目录和 PATH 中的 `deveco64.exe`。如果找不到 Native SDK，按实际位置设置当前终端的环境变量，再运行最后一条命令。
+
+```powershell
+$env:DEVECO_SDK_HOME = 'D:\Program Files\Huawei\DevEco Studio\sdk'
+```
+
+#### 3. 签名并运行
+
+首次构建会下载 Go 1.27.5、Mihomo v1.19.36 和 Go 依赖，在项目目录内应用鸿蒙补丁并编译双架构内核。
+
+1. 看到 `Core build completed` 后，用 DevEco Studio 打开 `ClashVia` 项目根目录，等待同步完成。
+2. 连接已开启开发者模式和调试的设备。在 **File → Project Structure → Signing Configs** 登录华为账号，勾选 **Automatically generate signature**。请使用自己的设备签名，不要提交签名文件。
+3. 选择目标设备，点击 **Run（entry）** 安装并启动应用。
+
+#### 4. 验证构建与冷启动
+
+1. 默认 `-Arch all` 为 `arm64-v8a` 和 `x86_64` 生成 `entry/src/main/cpp/prebuilt/<ABI>/libclash.a` 和 `libclash.h`。仅当 [entry/build-profile.json5](entry/build-profile.json5) 中的 `abiFilters` 已限制为相应架构时，才单独使用 `-Arch arm64` 或 `-Arch x86_64`。
+2. DevEco 链接每个 `libclash_napi.so` 后，CMake 调用 SDK 的 `llvm-readelf` 检查重定位。ARM64 应有 `R_AARCH64_TLSDESC`，不能含 `R_AARCH64_TLS_TPREL`。x86_64 应有 `R_X86_64_DTPMOD64`，不能含 `R_X86_64_TPOFF`。检查失败会中止构建。静态检查不能替代真机测试。
+3. 安装后先结束应用进程，再从桌面冷启动。确认能进入首页后，测试切后台、回前台及代理连接。若闪退，请记录机型、系统版本、Git 提交号（`git rev-parse --short HEAD`）和启动时包含 `libclash_napi.so`、`Error relocating` 或 `dlopen` 的 HiLog。反馈前请隐去个人信息、订阅地址、节点和密钥。
+
+#### 依赖下载、补丁与缓存
+
+- 脚本从 [Go 下载站](https://go.dev/dl/) 获取 `go1.27.5.windows-amd64.zip`。SHA-256 为 `d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847`。下载受限时可将同名官方压缩包放入项目的 `tools` 目录，脚本仍会检查摘要。
+- [Go 补丁](core/patches/go1.27.5-ohos.patch) 调整动态库启动参数、ARM64 和 x86_64 的线程局部存储访问，并修改 x86 指令生成。脚本在项目内重建 `cmd/asm` 和 `cmd/compile`，不修改系统 Go。该工具链只供本工程使用，请勿将其设为全局 Go。见 [Go 许可](core/patches/GO-LICENSE.txt)。
+- 首次运行将 [Mihomo v1.19.36](https://github.com/MetaCubeX/mihomo/tree/d3dadabf36a8bc9b957f3b023e2b41d47cc17cd0) 克隆到 `core/mihomo` 并校验提交号。已有目录版本不符时，请先将其另存到其他位置。脚本不会重置已有修改。
+- 脚本沿用 Go 模块代理配置，使用 `-mod=readonly`。遇到依赖下载超时，请检查 GitHub、Go 下载站及模块代理的连通性，可按需在当前终端设置 `$env:GOPROXY` 后重试。不要关闭校验。
+- 后续运行会复用项目内与补丁匹配的工具链和编译缓存。修改 Go 桥接代码、切换内核版本或更新补丁后请重新执行构建脚本，再在 DevEco 中重新构建 entry。
+
+感谢 [@thm1118 在 PR #2 中的报告和验证](https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT/pull/2)。本分支沿用 beta.2 发布环境的双架构 Go 补丁，并采纳保留模块代理配置、只读解析依赖及补充构建说明的建议。
+
 ---
 
 ## 界面设计
@@ -107,17 +157,7 @@
 
 ### 方式四：从源码通过 DevEco Studio 编译运行
 
-本测试分支适用于 Windows x64。安装 Git 和 DevEco Studio（含 Native SDK），在不含空格的目录打开 PowerShell。无需另装 Go。
-
-```powershell
-git clone --branch test/ohos-go-build --single-branch https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT.git ClashVia
-Set-Location ClashVia
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\core\scripts\build-core-ohos.ps1 -Arch all
-```
-
-脚本自动准备 Mihomo v1.19.36 和带鸿蒙补丁的 Go 1.27.5，生成 ARM64、x86_64 静态库。看到 `Core build completed` 后，用 DevEco Studio 打开项目，在 **File → Project Structure → Signing Configs** 登录并开启自动签名，运行 **entry**。构建时会自动检查原生库的 TLS 重定位。
-
-SDK 路径设置、单架构构建和启动验证见 [源码构建说明](docs/BUILD.md)。
+请按简介中的[完整构建说明](#完整构建说明)准备环境、编译双架构内核并签名安装。也可单独查看 [Windows 构建文档](docs/BUILD.md)。
 
 ---
 
