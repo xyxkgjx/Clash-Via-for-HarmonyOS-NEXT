@@ -181,7 +181,28 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\core\scripts\build-cor
 - 脚本沿用 Go 模块代理配置，使用 `-mod=readonly`。遇到依赖下载超时，请检查 GitHub、Go 下载站及模块代理的连通性，可按需设置 `GOPROXY` 环境变量并重启 DevEco Studio。不要关闭校验。
 - 后续运行会复用项目内与补丁匹配的工具链和编译缓存。带补丁的 Go 和缓存存放在项目的 `tools` 目录。
 
-感谢 [@thm1118 在 PR #2 中的报告和验证](https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT/pull/2)。项目沿用 v1.1.2-beta.2 发布环境的双架构 Go 补丁，并采纳保留模块代理配置、只读解析依赖及补充构建说明的建议。
+项目沿用 v1.1.2-beta.2 发布环境的双架构 Go 补丁，并采纳了 [PR #2](https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT/pull/2) 中保留模块代理配置、只读解析依赖和补充构建说明的建议。
+
+---
+
+## 🤝 贡献者
+
+感谢每一位为 Clash Via 提交代码、反馈问题、参与测试和提出建议的朋友！
+
+<table>
+  <tr>
+    <td align="center" width="120">
+      <a href="https://github.com/thm1118">
+        <img src="https://avatars.githubusercontent.com/u/3632180?v=4&amp;s=160" width="80" height="80" alt="thm1118 的 GitHub 头像" /><br />
+        <strong>@thm1118</strong>
+      </a>
+    </td>
+    <td>
+      <a href="https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT/pull/2"><strong>PR #2</strong></a> · 定位 ARM64 源码构建版的启动闪退问题，提出动态 TLS 适配方案，并在 Mate 80 Pro 上完成验证。<br /><br />
+      <a href="https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT/pull/3"><strong>PR #3</strong></a> · 提出并演示首页代理开关的状态灯与按压回弹设计。
+    </td>
+  </tr>
+</table>
 
 ---
 
