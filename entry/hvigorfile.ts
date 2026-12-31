@@ -18,6 +18,10 @@ const viaCore: HvigorPlugin = {
       postDependencies: ['default@BuildNativeWithNinja'],
       run: () => new Promise<void>((done, fail) => {
         const env = { ...process.env };
+        // A daemon started from PowerShell 7 can pass incompatible modules to Windows PowerShell.
+        for (const key of Object.keys(env)) {
+          if (key.toUpperCase() === 'PSMODULEPATH') delete env[key];
+        }
         const sdk = resolve(dirname(process.execPath), '../../sdk');
         if (!env.DEVECO_SDK_HOME && existsSync(join(sdk, 'default/openharmony/native'))) {
           env.DEVECO_SDK_HOME = sdk;

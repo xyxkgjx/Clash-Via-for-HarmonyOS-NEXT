@@ -5,6 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ($Incremental) { [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false) }
 $RootDir = (Resolve-Path -LiteralPath "$PSScriptRoot\..\..").Path
 $BridgeDir = Join-Path $RootDir 'core\ohosbridge'
 $MihomoDir = Join-Path $RootDir 'core\mihomo'
