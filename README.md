@@ -23,18 +23,19 @@
 
 ### 完整构建说明
 
-本分支基于 `v1.1.2-beta.2`，适用于 Windows x64。**用 DevEco Studio 打开项目，配置签名后直接点击 Run 即可。** 首次构建会自动准备 Go、Mihomo 和两套原生库，无需安装 Go 或手动执行 PowerShell 脚本。
+**在 Windows x64 上，用 DevEco Studio 打开项目，配置签名后点击 Run 即可。** 首次构建会自动下载并编译 Go 工具链和 Mihomo 内核，无需预装 Go 或手动执行脚本。
 
-#### 1. 获取测试分支
+#### 1. 获取主分支源码
 
-电脑需要 Git for Windows、Windows PowerShell 5.1、`curl.exe` 和 DevEco Studio，安装目标版本为 `26.0.1` 的 HarmonyOS SDK（含 Native SDK）。确保 DevEco 能从 PATH 找到 Git。项目路径请选择较短且不含空格的目录，例如 `E:\Code\DevEco\ClashVia`。DevEco Studio 的安装路径可以有空格。
+安装 Git for Windows 和 DevEco Studio，确保已安装 HarmonyOS SDK（目标版本 `26.0.1`，含 Native SDK）。构建还会调用 Windows PowerShell 5.1 和 `curl.exe`。确保 DevEco Studio 能从 PATH 找到 Git。项目目录请使用较短且不含空格的路径，例如 `E:\Code\DevEco\ClashVia`。
 
-- **已有测试分支**　确认当前分支是 `test/ohos-go-build`，在 DevEco 中执行 **Git → Pull**，或在项目根目录运行 `git pull --ff-only origin test/ohos-go-build`。同步工程后可继续使用原来的签名配置。
-- **首次克隆**　在 DevEco 的 Git 克隆界面选择 [测试分支](https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT/tree/test/ohos-go-build)，或在存放项目的目录执行以下命令。
+**首次克隆**　用 DevEco Studio 克隆 [Clash Via 主分支](https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT/tree/main)，或在存放项目的目录执行以下命令。
 
 ```powershell
-git clone --branch test/ohos-go-build --single-branch https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT.git ClashVia
+git clone --branch main https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT.git ClashVia
 ```
+
+**已有工程**　确认当前分支为 `main`，执行 **Git → Pull** 或 `git pull --ff-only origin main`，然后同步工程。可以继续使用原有签名配置。
 
 #### 2. 签名并运行
 
@@ -46,7 +47,7 @@ git clone --branch test/ohos-go-build --single-branch https://github.com/xyxkgjx
 #### 3. 检查结果与再次运行
 
 - 内核产物位于 `entry/src/main/cpp/prebuilt/<ABI>/`。默认生成 `arm64-v8a`、`x86_64` 两个目录，各含 `libclash.a` 和 `libclash.h`。
-- 再次点击 **Run**，输入和产物未变化时会显示 `Using cached core`。缺少静态库或头文件时会自动补建对应架构。修改桥接源码、构建脚本、补丁或本地 Mihomo 后，会重新调用 Go 构建。
+- 再次点击 **Run**，输入和产物未变化时会显示 `Using cached core`。若静态库或头文件缺失，Hvigor 和 Ninja 均可触发对应架构的补建。修改桥接源码、构建脚本、补丁或本地 Mihomo 后，会重新调用 Go 构建。
 - CMake 在链接每个 `libclash_napi.so` 后调用 SDK 的 `llvm-readelf`。ARM64 应有 `R_AARCH64_TLSDESC`，不能含 `R_AARCH64_TLS_TPREL`。x86_64 应有 `R_X86_64_DTPMOD64`，不能含 `R_X86_64_TPOFF`。检查失败将中止打包。
 - 安装后先结束应用进程，再从桌面冷启动。确认能进入首页后，测试切后台、回前台和代理连接。若闪退，请记录机型、系统版本、Git 提交号和包含 `libclash_napi.so`、`Error relocating` 或 `dlopen` 的 HiLog。请隐去个人信息、订阅地址、节点和密钥。
 
@@ -54,7 +55,7 @@ git clone --branch test/ohos-go-build --single-branch https://github.com/xyxkgjx
 
 - **未找到 SDK**　检查 Native SDK 是否已安装。自定义安装目录可将环境变量 `DEVECO_SDK_HOME` 设为 DevEco Studio 的 `sdk` 目录，例如 `D:\Program Files\Huawei\DevEco Studio\sdk`。更新环境变量后重启 DevEco Studio。
 - **下载或编译失败**　查看 Build 窗口第一处 `[ViaCore]` 错误，确认 GitHub、Go 下载站和 Go 模块代理可访问。解决问题后再次点击 Run。
-- **仍出现 Ninja 缺少 libclash.a**　执行 `git log -1 --oneline` 核对本机提交。若仍是 `69bdb71`，请先拉取更新。自动构建从 `1bc7df6` 开始提供。新版还为 Ninja 声明了静态库和头文件的生成规则。更新后请重新同步工程。需要单独排查时，可在项目根目录手动运行下方命令。正常使用无需执行。
+- **Ninja 提示缺少 `libclash.a`**　确认已更新到 `main` 最新提交并同步工程，检查 Build 窗口中 `prepareViaCore` 和 `[ViaCore]` 的输出。若需单独排查，可在项目根目录执行以下命令。正常运行无需这一步。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\core\scripts\build-core-ohos.ps1 -Arch all
@@ -70,7 +71,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\core\scripts\build-cor
 - 脚本沿用 Go 模块代理配置，使用 `-mod=readonly`。遇到依赖下载超时，请检查 GitHub、Go 下载站及模块代理的连通性，可按需设置 `GOPROXY` 环境变量并重启 DevEco Studio。不要关闭校验。
 - 后续运行会复用项目内与补丁匹配的工具链和编译缓存。带补丁的 Go 和缓存存放在项目的 `tools` 目录。
 
-感谢 [@thm1118 在 PR #2 中的报告和验证](https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT/pull/2)。本分支沿用 beta.2 发布环境的双架构 Go 补丁，并采纳保留模块代理配置、只读解析依赖及补充构建说明的建议。
+感谢 [@thm1118 在 PR #2 中的报告和验证](https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT/pull/2)。项目沿用 v1.1.2-beta.2 发布环境的双架构 Go 补丁，并采纳保留模块代理配置、只读解析依赖及补充构建说明的建议。
 
 ---
 
@@ -156,9 +157,19 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\core\scripts\build-cor
    hdc install -r Clash-Via-v1.1.1-signed.hap
    ```
 
-### 方式四：从源码通过 DevEco Studio 编译运行
+### 方式四：使用 DevEco Studio 从源码运行（Windows x64）
 
-请按简介中的[完整构建说明](#完整构建说明)获取测试分支，在 DevEco Studio 中配置签名并点击 Run。也可单独查看 [Windows 构建文档](docs/BUILD.md)。
+1. 安装 Git for Windows 和 DevEco Studio，并安装 HarmonyOS SDK（目标版本 `26.0.1`，含 Native SDK）。
+2. 在路径不含空格的目录克隆主分支。
+   ```powershell
+   git clone --branch main https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT.git ClashVia
+   ```
+3. 用 DevEco Studio 打开 `ClashVia` 文件夹，等待工程同步完成。在 **File → Project Structure → Signing Configs** 登录华为账号，勾选 **Automatically generate signature**。
+4. 连接已开启调试的设备，选择 **entry** 和目标设备，点击 **Run**。
+
+首次运行需要联网。DevEco Studio 会自动准备 Go 工具链、编译 ARM64 和 x86_64 内核，并完成打包、签名和安装。无需单独安装 Go 或手动运行脚本。可在 **Build** 窗口搜索 `[ViaCore]` 查看进度。
+
+已有工程的更新方法、缓存说明和常见问题见[完整构建说明](#完整构建说明)或 [Windows 构建文档](docs/BUILD.md)。
 
 ---
 
