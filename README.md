@@ -29,7 +29,7 @@
 
 电脑需要 Git for Windows、Windows PowerShell 5.1、`curl.exe` 和 DevEco Studio，安装目标版本为 `26.0.1` 的 HarmonyOS SDK（含 Native SDK）。确保 DevEco 能从 PATH 找到 Git。项目路径请选择较短且不含空格的目录，例如 `E:\Code\DevEco\ClashVia`。DevEco Studio 的安装路径可以有空格。
 
-- **已有测试分支**　确认当前分支是 `test/ohos-go-build`，在 DevEco 中执行 **Git → Pull**，然后同步工程。可继续使用原来的签名配置。
+- **已有测试分支**　确认当前分支是 `test/ohos-go-build`，在 DevEco 中执行 **Git → Pull**，或在项目根目录运行 `git pull --ff-only origin test/ohos-go-build`。同步工程后可继续使用原来的签名配置。
 - **首次克隆**　在 DevEco 的 Git 克隆界面选择 [测试分支](https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT/tree/test/ohos-go-build)，或在存放项目的目录执行以下命令。
 
 ```powershell
@@ -54,7 +54,7 @@ git clone --branch test/ohos-go-build --single-branch https://github.com/xyxkgjx
 
 - **未找到 SDK**　检查 Native SDK 是否已安装。自定义安装目录可将环境变量 `DEVECO_SDK_HOME` 设为 DevEco Studio 的 `sdk` 目录，例如 `D:\Program Files\Huawei\DevEco Studio\sdk`。更新环境变量后重启 DevEco Studio。
 - **下载或编译失败**　查看 Build 窗口第一处 `[ViaCore]` 错误，确认 GitHub、Go 下载站和 Go 模块代理可访问。解决问题后再次点击 Run。
-- **仍出现 Ninja 缺少 libclash.a**　确认已更新测试分支，检查 `entry/hvigorfile.ts` 是否含 `prepareViaCore`，并重新同步工程。需要单独排查时，可在项目根目录手动运行下方命令。正常使用无需执行。
+- **仍出现 Ninja 缺少 libclash.a**　执行 `git log -1 --oneline` 核对本机提交。若仍是 `69bdb71`，请先拉取更新。自动构建从 `1bc7df6` 开始提供。新版还为 Ninja 声明了静态库和头文件的生成规则。更新后请重新同步工程。需要单独排查时，可在项目根目录手动运行下方命令。正常使用无需执行。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\core\scripts\build-core-ohos.ps1 -Arch all
