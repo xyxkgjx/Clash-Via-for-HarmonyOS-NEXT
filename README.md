@@ -106,14 +106,21 @@
    ```
 
 ### 方式四：从源码通过 DevEco Studio 编译运行
-1. 克隆仓库并拉取对应版本的 `mihomo` 核心源码（重新编译 `.a` 静态库时需要 Go 1.24+）：
+1. 克隆仓库并拉取对应版本的 `mihomo` 核心源码：
    ```bash
-   git clone https://github.com/xyxkgjx/Clash-NEXT-for-HarmonyOS-NEXT.git
-   cd Clash-NEXT-for-HarmonyOS-NEXT
+   git clone https://github.com/xyxkgjx/Clash-Via-for-HarmonyOS-NEXT.git
+   cd Clash-Via-for-HarmonyOS-NEXT
    git clone --depth=1 --branch v1.19.36 https://github.com/MetaCubeX/mihomo.git core/mihomo
    ```
-   首次从源码构建时，在 PowerShell 设置 `DEVECO_SDK_HOME` 后运行 `.\core\scripts\build-core-ohos.ps1 -Arch all`，生成双架构静态库。
-2. 使用 DevEco Studio 打开根目录，在 `File → Project Structure → Signing Configs` 登录华为账号并勾选 `Automatically generate signature`，点击右上角 **Run (`entry`)** 自动签名并部署到设备。
+2. 在 Windows 上安装 Go 1.24 和 DevEco Studio，将 `DEVECO_SDK_HOME` 设为 Studio 的 `sdk` 目录。在仓库根目录用 PowerShell 构建 [OpenHarmony Go](https://gitcode.com/openharmony-sig/ohos_golang_go)。ARM64 手机需要它提供的动态 TLS 支持，否则系统可能在启动时拒绝加载 `libclash_napi.so`。
+   ```powershell
+   git clone --depth 1 --branch release-branch.go1.24 https://gitcode.com/openharmony-sig/ohos_golang_go.git tools/ohos-go
+   $env:GOROOT_BOOTSTRAP = go env GOROOT
+   Push-Location .\tools\ohos-go\src
+   try { .\make.bat } finally { Pop-Location }
+   ```
+3. 运行 `powershell.exe -File .\core\scripts\build-core-ohos.ps1 -Arch all`，生成项目默认的双架构静态库。若模块的 `abiFilters` 只包含 `arm64-v8a`，可改用 `-Arch arm64`。更新内核后需再次执行这一步。
+4. 使用 DevEco Studio 打开根目录，在 `File → Project Structure → Signing Configs` 登录华为账号并勾选 `Automatically generate signature`，点击右上角 **Run (`entry`)** 自动签名并部署到设备。
 
 ---
 

@@ -6,7 +6,10 @@ param(
 $ErrorActionPreference = "Stop"
 
 $RootDir = (Resolve-Path "$PSScriptRoot\..\..").Path
-$GoExe = Join-Path $RootDir "tools\go\bin\go.exe"
+$GoExe = Join-Path $RootDir "tools\ohos-go\bin\go.exe"
+if (-not (Test-Path $GoExe)) {
+    $GoExe = Join-Path $RootDir "tools\go\bin\go.exe"
+}
 if (-not (Test-Path $GoExe)) {
     $goCmd = Get-Command go -ErrorAction SilentlyContinue
     if ($null -ne $goCmd) {
@@ -17,10 +20,20 @@ $BridgeDir = Join-Path $RootDir "core\ohosbridge"
 $ArCmd = Join-Path $RootDir "core\scripts\ar-ohos.cmd"
 
 if (-not $GoExe -or -not (Test-Path $GoExe)) {
-    throw "Go executable not found at tools\go\bin\go.exe or in PATH"
+    throw "Go executable not found. See the OpenHarmony Go setup in README.md."
 }
 if (-not (Test-Path $ArCmd)) {
     throw "ar wrapper not found at $ArCmd"
+}
+
+if ($Arch -ne "x86_64") {
+    # Stock Go emits initial-exec TLS for linux/arm64. HarmonyOS cannot
+    # dlopen that archive when it is linked into the Node-API library.
+    $env:GOTOOLCHAIN = "local"
+    $platforms = & $GoExe tool dist list
+    if ($LASTEXITCODE -ne 0 -or $platforms -notcontains "openharmony/arm64") {
+        throw "ARM64 requires OpenHarmony Go. Build tools\ohos-go as described in README.md."
+    }
 }
 
 function Build-CoreArch {
@@ -39,9 +52,11 @@ function Build-CoreArch {
     $OutDir = Join-Path $RootDir "entry\src\main\cpp\prebuilt\$AbiDir"
     New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
-    $env:GOPROXY = "https://goproxy.cn,direct"
+    if (-not $env:GOPROXY) {
+        $env:GOPROXY = "https://goproxy.cn,direct"
+    }
     $env:CGO_ENABLED = "1"
-    $env:GOOS = "linux"
+    $env:GOOS = if ($GoArch -eq "arm64") { "openharmony" } else { "linux" }
     $env:GOARCH = $GoArch
     $env:CC = $ClangCmd
     $env:AR = $ArCmd
@@ -50,15 +65,9 @@ function Build-CoreArch {
 
     Push-Location $BridgeDir
     try {
-        Write-Host "Running go mod tidy for $TargetName ($AbiDir)..."
-        & $GoExe mod tidy
-        if ($LASTEXITCODE -ne 0) {
-            throw "go mod tidy failed with exit code $LASTEXITCODE"
-        }
-
         $OutLib = Join-Path $OutDir "libclash.a"
         Write-Host "Building mihomo c-archive ($TargetName / $AbiDir) -> $OutLib ..."
-        & $GoExe build -v -trimpath -tags "with_gvisor" -buildmode=c-archive -ldflags="-s -w -checklinkname=0 -extar=$ArCmd" -o $OutLib .
+        & $GoExe build -mod=readonly -v -trimpath -tags "with_gvisor" -buildmode=c-archive -ldflags="-s -w -checklinkname=0 -extar=$ArCmd" -o $OutLib .
         if ($LASTEXITCODE -ne 0) {
             throw "go build ($AbiDir) failed with exit code $LASTEXITCODE"
         }
