@@ -26,3 +26,12 @@ target_link_libraries(clash_napi PUBLIC
     dl
     pthread
 )
+
+# Check the final shared object, after the linker has selected its TLS relocations.
+set(TLS_CHECK "${CMAKE_CURRENT_SOURCE_DIR}/VerifyNativeTls.cmake")
+set_property(TARGET clash_napi APPEND PROPERTY LINK_DEPENDS "${TLS_CHECK}")
+add_custom_command(TARGET clash_napi POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" "-DREADELF=${CMAKE_READELF}"
+            "-DLIB=$<TARGET_FILE:clash_napi>" "-DABI=${OHOS_ARCH}" -P "${TLS_CHECK}"
+    VERBATIM
+)

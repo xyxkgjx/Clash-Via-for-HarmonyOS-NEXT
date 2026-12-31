@@ -1,0 +1,7 @@
+core/patches/*.patch text eol=lf -whitespace
+core/patches/GO-LICENSE.txt text eol=lf
+core/scripts/*.cmd text eol=lf
+core/scripts/*.ps1 text eol=lf
+core/ohosbridge/*.go text eol=lf
+core/ohosbridge/*.c text eol=lf
+core/ohosbridge/*.h text eol=lf
