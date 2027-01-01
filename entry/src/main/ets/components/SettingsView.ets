@@ -3416,6 +3416,58 @@ export struct SettingsView {
 
       Column() {
         SettingValueRow({
+          title: this.strings.ipv6Label,
+          value: this.getTriStateLabel(this.overrideSettings.ipv6),
+          isEnabled: true,
+          fontScale: this.fontScale,
+          palette: this.palette,
+          dropdown: true,
+          onMenu: (x: number, y: number) => {
+            this.openOptionMenu(x, y, 'ov_ipv6', this.overrideSettings.ipv6);
+          }
+        })
+        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
+        SettingValueRow({
+          title: this.strings.logLevel,
+          value: this.optionLabel(this.overrideSettings.logLevel),
+          isEnabled: true,
+          fontScale: this.fontScale,
+          palette: this.palette,
+          dropdown: true,
+          onMenu: (x: number, y: number) => {
+            this.openOptionMenu(x, y, 'ov_logLevel', this.overrideSettings.logLevel, ['default', 'info', 'warning', 'error', 'debug', 'silent']);
+          }
+        })
+        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
+        SettingValueRow({
+          title: this.strings.bindAddress,
+          value: this.overrideSettings.bindAddress.length > 0 ? this.overrideSettings.bindAddress : this.strings.dontModify,
+          isEnabled: true,
+          fontScale: this.fontScale,
+          palette: this.palette,
+          onTap: () => {
+            this.openFieldEditor('bindAddress', this.strings.bindAddress, this.overrideSettings.bindAddress, false);
+          }
+        })
+        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
+        SettingValueRow({
+          title: this.strings.hostsLabel,
+          value: this.overrideSettings.hosts.length > 0 ? this.overrideSettings.hosts : this.strings.dontModify,
+          isEnabled: true,
+          fontScale: this.fontScale,
+          palette: this.palette,
+          onTap: () => {
+            this.openFieldEditor('hosts', this.strings.hostsLabel, this.overrideSettings.hosts, false);
+          }
+        })
+      }
+      .width('100%')
+      .borderRadius(18)
+      .clip(true)
+      .attributeModifier(new GlassSurface(this.palette))
+
+      Column() {
+        SettingValueRow({
           title: this.strings.mixedPort,
           value: this.formatPortLabel(this.overrideSettings.mixedPort),
           isEnabled: true,
@@ -3497,58 +3549,6 @@ export struct SettingsView {
       .clip(true)
       .attributeModifier(new GlassSurface(this.palette))
 
-      Column() {
-        SettingValueRow({
-          title: this.strings.ipv6Label,
-          value: this.getTriStateLabel(this.overrideSettings.ipv6),
-          isEnabled: true,
-          fontScale: this.fontScale,
-          palette: this.palette,
-          dropdown: true,
-          onMenu: (x: number, y: number) => {
-            this.openOptionMenu(x, y, 'ov_ipv6', this.overrideSettings.ipv6);
-          }
-        })
-        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
-        SettingValueRow({
-          title: this.strings.bindAddress,
-          value: this.overrideSettings.bindAddress.length > 0 ? this.overrideSettings.bindAddress : this.strings.dontModify,
-          isEnabled: true,
-          fontScale: this.fontScale,
-          palette: this.palette,
-          onTap: () => {
-            this.openFieldEditor('bindAddress', this.strings.bindAddress, this.overrideSettings.bindAddress, false);
-          }
-        })
-        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
-        SettingValueRow({
-          title: this.strings.logLevel,
-          value: this.optionLabel(this.overrideSettings.logLevel),
-          isEnabled: true,
-          fontScale: this.fontScale,
-          palette: this.palette,
-          dropdown: true,
-          onMenu: (x: number, y: number) => {
-            this.openOptionMenu(x, y, 'ov_logLevel', this.overrideSettings.logLevel, ['default', 'info', 'warning', 'error', 'debug', 'silent']);
-          }
-        })
-        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
-        SettingValueRow({
-          title: this.strings.hostsLabel,
-          value: this.overrideSettings.hosts.length > 0 ? this.overrideSettings.hosts : this.strings.dontModify,
-          isEnabled: true,
-          fontScale: this.fontScale,
-          palette: this.palette,
-          onTap: () => {
-            this.openFieldEditor('hosts', this.strings.hostsLabel, this.overrideSettings.hosts, false);
-          }
-        })
-      }
-      .width('100%')
-      .borderRadius(18)
-      .clip(true)
-      .attributeModifier(new GlassSurface(this.palette))
-
       Text(this.strings.dnsOverrideSection)
         .fontSize(this.sz(12.5))
         .fontColor(this.palette.textMuted)
@@ -3556,16 +3556,17 @@ export struct SettingsView {
         .padding({ left: 8 })
 
       Column() {
-        SettingValueRow({
-          title: this.strings.extra['dnsProxyNameserver'],
-          value: this.overrideSettings.dnsProxyNameserver ||
-            (this.overrideSettings.oneClickDns ? this.strings.extra['nodeDnsAuto'] : this.strings.dontModify),
+        SettingSwitchRow({
+          title: this.strings.appendSystemDns,
+          desc: this.strings.extra['systemDnsHint'],
+          isOn: this.overrideSettings.appendSystemDns,
           isEnabled: !this.isBusy,
           fontScale: this.fontScale,
           palette: this.palette,
-          onTap: () => {
-            this.openFieldEditor('dnsProxyNameserver', this.strings.extra['dnsProxyNameserver'],
-              this.overrideSettings.dnsProxyNameserver, false);
+          onToggle: (v: boolean) => {
+            const next = this.overrideSettings.clone();
+            next.appendSystemDns = v;
+            this.onUpdateOverride(next);
           }
         })
         Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
@@ -3594,31 +3595,6 @@ export struct SettingsView {
         })
         Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
         SettingValueRow({
-          title: this.strings.dnsListen,
-          value: this.overrideSettings.dnsListen.length > 0 ? this.overrideSettings.dnsListen : this.strings.dontModify,
-          isEnabled: true,
-          fontScale: this.fontScale,
-          palette: this.palette,
-          onTap: () => {
-            this.openFieldEditor('dnsListen', this.strings.dnsListen, this.overrideSettings.dnsListen, false);
-          }
-        })
-        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
-        SettingSwitchRow({
-          title: this.strings.appendSystemDns,
-          desc: this.strings.extra['systemDnsHint'],
-          isOn: this.overrideSettings.appendSystemDns,
-          isEnabled: !this.isBusy,
-          fontScale: this.fontScale,
-          palette: this.palette,
-          onToggle: (v: boolean) => {
-            const next = this.overrideSettings.clone();
-            next.appendSystemDns = v;
-            this.onUpdateOverride(next);
-          }
-        })
-        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
-        SettingValueRow({
           title: this.strings.dnsIpv6Label,
           value: this.getTriStateLabel(this.overrideSettings.dnsIpv6),
           isEnabled: true,
@@ -3643,6 +3619,18 @@ export struct SettingsView {
         })
         Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
         SettingValueRow({
+          title: this.strings.dnsFallbackGeoip,
+          value: this.getTriStateLabel(this.overrideSettings.dnsFallbackGeoip),
+          isEnabled: true,
+          fontScale: this.fontScale,
+          palette: this.palette,
+          dropdown: true,
+          onMenu: (x: number, y: number) => {
+            this.openOptionMenu(x, y, 'ov_dnsFallbackGeoip', this.overrideSettings.dnsFallbackGeoip);
+          }
+        })
+        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
+        SettingValueRow({
           title: this.strings.dnsEnhancedMode,
           value: this.optionLabel(this.overrideSettings.dnsEnhancedMode),
           isEnabled: true,
@@ -3651,6 +3639,42 @@ export struct SettingsView {
           dropdown: true,
           onMenu: (x: number, y: number) => {
             this.openOptionMenu(x, y, 'ov_dnsEnhancedMode', this.overrideSettings.dnsEnhancedMode, ['default', 'fake-ip', 'redir-host', 'normal']);
+          }
+        })
+        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
+        SettingValueRow({
+          title: this.strings.fakeIpFilterMode,
+          value: this.optionLabel(this.overrideSettings.fakeIpFilterMode),
+          isEnabled: true,
+          fontScale: this.fontScale,
+          palette: this.palette,
+          dropdown: true,
+          onMenu: (x: number, y: number) => {
+            this.openOptionMenu(x, y, 'ov_fakeIpFilterMode', this.overrideSettings.fakeIpFilterMode, ['default', 'blacklist', 'whitelist']);
+          }
+        })
+        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
+        SettingValueRow({
+          title: this.strings.extra['dnsProxyNameserver'],
+          value: this.overrideSettings.dnsProxyNameserver ||
+            (this.overrideSettings.oneClickDns ? this.strings.extra['nodeDnsAuto'] : this.strings.dontModify),
+          isEnabled: !this.isBusy,
+          fontScale: this.fontScale,
+          palette: this.palette,
+          onTap: () => {
+            this.openFieldEditor('dnsProxyNameserver', this.strings.extra['dnsProxyNameserver'],
+              this.overrideSettings.dnsProxyNameserver, false);
+          }
+        })
+        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
+        SettingValueRow({
+          title: this.strings.dnsListen,
+          value: this.overrideSettings.dnsListen.length > 0 ? this.overrideSettings.dnsListen : this.strings.dontModify,
+          isEnabled: true,
+          fontScale: this.fontScale,
+          palette: this.palette,
+          onTap: () => {
+            this.openFieldEditor('dnsListen', this.strings.dnsListen, this.overrideSettings.dnsListen, false);
           }
         })
         Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
@@ -3695,30 +3719,6 @@ export struct SettingsView {
           palette: this.palette,
           onTap: () => {
             this.openFieldEditor('fakeIpFilter', this.strings.fakeIpFilter, this.overrideSettings.fakeIpFilter, false);
-          }
-        })
-        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
-        SettingValueRow({
-          title: this.strings.fakeIpFilterMode,
-          value: this.optionLabel(this.overrideSettings.fakeIpFilterMode),
-          isEnabled: true,
-          fontScale: this.fontScale,
-          palette: this.palette,
-          dropdown: true,
-          onMenu: (x: number, y: number) => {
-            this.openOptionMenu(x, y, 'ov_fakeIpFilterMode', this.overrideSettings.fakeIpFilterMode, ['default', 'blacklist', 'whitelist']);
-          }
-        })
-        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
-        SettingValueRow({
-          title: this.strings.dnsFallbackGeoip,
-          value: this.getTriStateLabel(this.overrideSettings.dnsFallbackGeoip),
-          isEnabled: true,
-          fontScale: this.fontScale,
-          palette: this.palette,
-          dropdown: true,
-          onMenu: (x: number, y: number) => {
-            this.openOptionMenu(x, y, 'ov_dnsFallbackGeoip', this.overrideSettings.dnsFallbackGeoip);
           }
         })
         Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
@@ -3873,17 +3873,6 @@ export struct SettingsView {
         })
         Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
         SettingValueRow({
-          title: this.strings.snifferHttpPorts,
-          value: this.metaSettings.snifferHttpPorts.length > 0 ? this.metaSettings.snifferHttpPorts : this.strings.dontModify,
-          isEnabled: true,
-          fontScale: this.fontScale,
-          palette: this.palette,
-          onTap: () => {
-            this.openFieldEditor('snifferHttpPorts', this.strings.snifferHttpPorts, this.metaSettings.snifferHttpPorts, false);
-          }
-        })
-        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
-        SettingValueRow({
           title: this.strings.snifferHttpOverrideDest,
           value: this.getTriStateLabel(this.metaSettings.snifferHttpOverrideDest),
           isEnabled: true,
@@ -3896,17 +3885,6 @@ export struct SettingsView {
         })
         Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
         SettingValueRow({
-          title: this.strings.snifferTlsPorts,
-          value: this.metaSettings.snifferTlsPorts.length > 0 ? this.metaSettings.snifferTlsPorts : this.strings.dontModify,
-          isEnabled: true,
-          fontScale: this.fontScale,
-          palette: this.palette,
-          onTap: () => {
-            this.openFieldEditor('snifferTlsPorts', this.strings.snifferTlsPorts, this.metaSettings.snifferTlsPorts, false);
-          }
-        })
-        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
-        SettingValueRow({
           title: this.strings.snifferTlsOverrideDest,
           value: this.getTriStateLabel(this.metaSettings.snifferTlsOverrideDest),
           isEnabled: true,
@@ -3915,17 +3893,6 @@ export struct SettingsView {
           dropdown: true,
           onMenu: (x: number, y: number) => {
             this.openOptionMenu(x, y, 'meta_snifferTlsOverrideDest', this.metaSettings.snifferTlsOverrideDest);
-          }
-        })
-        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
-        SettingValueRow({
-          title: this.strings.snifferQuicPorts,
-          value: this.metaSettings.snifferQuicPorts.length > 0 ? this.metaSettings.snifferQuicPorts : this.strings.dontModify,
-          isEnabled: true,
-          fontScale: this.fontScale,
-          palette: this.palette,
-          onTap: () => {
-            this.openFieldEditor('snifferQuicPorts', this.strings.snifferQuicPorts, this.metaSettings.snifferQuicPorts, false);
           }
         })
         Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
@@ -3974,6 +3941,39 @@ export struct SettingsView {
           dropdown: true,
           onMenu: (x: number, y: number) => {
             this.openOptionMenu(x, y, 'meta_snifferOverrideDest', this.metaSettings.snifferOverrideDest);
+          }
+        })
+        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
+        SettingValueRow({
+          title: this.strings.snifferHttpPorts,
+          value: this.metaSettings.snifferHttpPorts.length > 0 ? this.metaSettings.snifferHttpPorts : this.strings.dontModify,
+          isEnabled: true,
+          fontScale: this.fontScale,
+          palette: this.palette,
+          onTap: () => {
+            this.openFieldEditor('snifferHttpPorts', this.strings.snifferHttpPorts, this.metaSettings.snifferHttpPorts, false);
+          }
+        })
+        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
+        SettingValueRow({
+          title: this.strings.snifferTlsPorts,
+          value: this.metaSettings.snifferTlsPorts.length > 0 ? this.metaSettings.snifferTlsPorts : this.strings.dontModify,
+          isEnabled: true,
+          fontScale: this.fontScale,
+          palette: this.palette,
+          onTap: () => {
+            this.openFieldEditor('snifferTlsPorts', this.strings.snifferTlsPorts, this.metaSettings.snifferTlsPorts, false);
+          }
+        })
+        Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
+        SettingValueRow({
+          title: this.strings.snifferQuicPorts,
+          value: this.metaSettings.snifferQuicPorts.length > 0 ? this.metaSettings.snifferQuicPorts : this.strings.dontModify,
+          isEnabled: true,
+          fontScale: this.fontScale,
+          palette: this.palette,
+          onTap: () => {
+            this.openFieldEditor('snifferQuicPorts', this.strings.snifferQuicPorts, this.metaSettings.snifferQuicPorts, false);
           }
         })
         Divider().color(this.palette.divider).strokeWidth(0.5).margin({ left: 16, right: 16 })
