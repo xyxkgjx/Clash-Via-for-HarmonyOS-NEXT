@@ -918,6 +918,7 @@ export struct SettingsView {
   }
 
   private async runStoreSearch(): Promise<void> {
+    this.getUIContext().getFocusController().clearFocus();
     const query = this.storeSearchQuery.trim();
     const seq = ++this.storeSearchSeq;
     if (query.length === 0) {
