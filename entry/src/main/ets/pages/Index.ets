@@ -2143,10 +2143,15 @@ struct Index {
     this.dockInset = this.isWideScreen() ? 0 : 70 + Math.max(10, this.navBarHeight + 6);
   }
 
+  private railOverflows(): boolean {
+    return this.railViewport > 0 && this.railExtent > this.railViewport + 0.5;
+  }
+
   private railIconsOnly(): boolean {
-    if (this.railViewport <= 0) { return false; }
+    // Expanded rows keep their labels and scroll when the window is short.
+    if (!this.prefs.railCollapsed || this.railViewport <= 0) { return false; }
     const compact = this.isCompactHeight();
-    const item = this.prefs.railCollapsed ? (compact ? 52 : 60) : (compact ? 40 : 46);
+    const item = compact ? 52 : 60;
     return this.railViewport + 0.5 < this.railHeader + this.railFooter + this.tabs.length * item + (this.tabs.length - 1) * (compact ? 4 : 6);
   }
 
@@ -2307,7 +2312,7 @@ struct Index {
           Column() {
             SlidingSelection({
               selected: this.tabs.indexOf(this.activeTab), count: this.tabs.length, vertical: true,
-              allowDrag: this.railViewport > 0 && this.railExtent <= this.railViewport + 0.5,
+              allowDrag: this.railViewport > 0 && !this.railOverflows(),
               gap: this.railGap(), itemHeight: this.railItemHeight(),
               radius: this.railIconsOnly() ? 16 : (this.prefs.railCollapsed ? 14 : 20), fill: this.palette.bgChipActive, indicatorStroke: Color.Transparent,
               onPreview: (index: number) => this.previewTab(index),
@@ -2318,12 +2323,12 @@ struct Index {
                   Flex({
                     direction: this.prefs.railCollapsed ? FlexDirection.Column : FlexDirection.Row,
                     alignItems: ItemAlign.Center,
-                    justifyContent: this.prefs.railCollapsed || this.railIconsOnly() ? FlexAlign.Center : FlexAlign.Start
+                    justifyContent: this.prefs.railCollapsed ? FlexAlign.Center : FlexAlign.Start
                   }) {
                     Stack({ alignContent: Alignment.TopEnd }) {
                       Image(this.getNavIconResource(tab as NavTab, (this.navPreview || this.activeTab) === tab))
-                        .width(this.railIconsOnly() || this.prefs.railCollapsed ? 22 : 20)
-                        .height(this.railIconsOnly() || this.prefs.railCollapsed ? 22 : 20)
+                        .width(this.prefs.railCollapsed ? 22 : 20)
+                        .height(this.prefs.railCollapsed ? 22 : 20)
                         .fillColor((this.navPreview || this.activeTab) === tab ? this.palette.accent : this.palette.textSecondary)
 
                       if (tab === 'settings' && this.latestVersionFound.length > 0) {
@@ -2342,7 +2347,7 @@ struct Index {
                         .fontColor((this.navPreview || this.activeTab) === tab ? this.palette.accent : this.palette.textSecondary)
                         .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
                         .textAlign(TextAlign.Center).width('100%').margin({ top: 3 })
-                    } else if (!this.railIconsOnly()) {
+                    } else if (!this.prefs.railCollapsed) {
                       Text(this.getNavLabel(tab as NavTab))
                         .margin({ left: 12 })
                         .fontSize(this.sz(14.5))
@@ -2356,7 +2361,7 @@ struct Index {
                   .width('100%')
                   .height(this.railItemHeight())
                   .accessibilityText(this.getNavLabel(tab as NavTab))
-                  .padding(this.railIconsOnly() || this.prefs.railCollapsed ? 3 : { left: 14, right: 12 })
+                  .padding(this.prefs.railCollapsed ? 3 : { left: 14, right: 12 })
                   .borderRadius(this.railIconsOnly() ? 16 : (this.prefs.railCollapsed ? 14 : 20))
                   .backgroundColor(this.navPreview.length > 0 || this.activeTab === tab ? Color.Transparent :
                     this.resolveBg(`rail_tab_${tab}`, Color.Transparent, this.palette.bgHover, this.palette.bgPressed))
@@ -2375,7 +2380,7 @@ struct Index {
             }
           }
           .width(this.railIconsOnly() ? 46 : (this.prefs.railCollapsed ? 70 : '100%'))
-          .padding(this.railIconsOnly() || this.prefs.railCollapsed ? 0 : { left: 10, right: 10 })
+          .padding(this.prefs.railCollapsed ? 0 : { left: 10, right: 10 })
         }
         .width('100%')
 
@@ -2518,7 +2523,7 @@ struct Index {
     .width('100%')
     .onAreaChange((_: Area, area: Area) => { this.railViewport = Number(area.height); })
     .scrollable(ScrollDirection.Vertical)
-    .enableScrollInteraction(this.railIconsOnly() && this.railExtent > this.railViewport + 0.5)
+    .enableScrollInteraction(this.railOverflows())
     .edgeEffect(EdgeEffect.None)
     .height('100%')
     .align(Alignment.Top)
