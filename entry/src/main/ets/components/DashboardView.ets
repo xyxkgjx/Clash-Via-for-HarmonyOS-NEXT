@@ -1,5 +1,5 @@
 import { SlidingSelection } from './SlidingSelection';
-import { GlassSurface, settle } from './Glass';
+import { GlassSurface, settle, vpnFace, vpnGlyph, vpnProgressFace, vpnProgressInk } from './Glass';
 ﻿import {
   AppLocaleStrings,
   formatBytes,
@@ -22,6 +22,7 @@ export struct DashboardView {
   @Prop ledger: TrafficLedger;
   @Prop isRunning: boolean = false;
   @Prop isBusy: boolean = false;
+  @Prop vpnProgress: string = '';
   @Prop currentMode: TunnelMode = 'rule';
   @Prop snapshot: TrafficSnapshot;
   @Prop activeProfile: ProfileItem | null = null;
@@ -289,14 +290,13 @@ export struct DashboardView {
         Column({ space: 7 }) {
           Row({ space: 7 }) {
             Column().width(8).height(8).borderRadius(4)
-              .backgroundColor(this.isBusy ? '#FFE1A3' : (this.isRunning ? '#82FFDC' : '#DAE6FA'))
+              .backgroundColor(this.vpnProgress ? '#C6E5FF' : (this.isRunning ? '#82FFDC' : '#FFB1AF'))
             Text(this.isRunning ? this.strings.uptimeLabel + ' ' + formatDuration(this.snapshot.uptimeSec) :
               this.snapshot.coreVersion)
               .fontSize(this.sz(12)).fontColor('#DEFFFFFF').maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis }).layoutWeight(1)
           }.width('100%')
-          Text(this.isBusy ? (this.isRunning ? this.strings.statusStopping : this.strings.statusStarting) :
-            (this.isRunning ? this.strings.statusRunning : this.strings.statusStopped))
+          Text(this.vpnProgress || (this.isRunning ? this.strings.statusRunning : this.strings.statusStopped))
             .fontSize(this.sz(30)).fontWeight(700).fontColor('#FFFFFF')
             .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
           Text(this.activeProfile !== null ? this.activeProfile.name : this.strings.noActiveProfile)
@@ -317,20 +317,29 @@ export struct DashboardView {
             .scale({ x: this.isRunning ? 1 : 0.92, y: this.isRunning ? 1 : 0.92 })
             .animation({ duration: 420, curve: settle() })
             .hitTestBehavior(HitTestMode.None)
-          Button({ type: ButtonType.Circle }) {
-            if (this.isBusy) {
-              LoadingProgress().width(34).height(34).color('#174D91')
+          // Keep the loading ring out of the disabled button's opacity treatment.
+          Stack() {
+            if (this.vpnProgress) {
+              Row() {
+                LoadingProgress().width(34).height(34).color(vpnProgressInk(this.palette.isDark))
+              }
+              .width(78).height(78).borderRadius(39).justifyContent(FlexAlign.Center)
+              .backgroundColor(vpnProgressFace(this.palette.isDark))
+              .accessibilityGroup(true).accessibilityText(this.vpnProgress)
             } else {
-              SymbolGlyph($r('sys.symbol.power')).fontSize(36).fontWeight(600)
-                .fontColor([this.isRunning ? '#006E63' : '#1B4B90'])
+              Button({ type: ButtonType.Circle }) {
+                SymbolGlyph($r('sys.symbol.power')).fontSize(36).fontWeight(600)
+                  .fontColor([vpnGlyph(this.palette.isDark, this.isRunning)])
+              }
+              .width(78).height(78).borderRadius(39)
+              .backgroundColor(vpnFace(this.palette.isDark, this.isRunning))
+              .accessibilityText(this.isRunning ? this.strings.tapToStop : this.strings.tapToStart)
+              .enabled(!this.isBusy)
+              .onClick(() => { this.onToggleVpn(); })
             }
           }
           .width(78).height(78).borderRadius(39)
-          .attributeModifier(new GlassSurface(this.palette, 'control',
-            this.palette.liquid ? (this.isRunning ? '#D3DBFFF7' : '#DCFFFFFF') : '#FFFFFF'))
-          .accessibilityText(this.isRunning ? this.strings.tapToStop : this.strings.tapToStart)
-          .enabled(!this.isBusy)
-          .onClick(() => { this.onToggleVpn(); })
+          .attributeModifier(new GlassSurface(this.palette, 'control', Color.Transparent))
         }.width(104).height(104)
       }
       .width('100%')
@@ -371,7 +380,8 @@ export struct DashboardView {
       .width('100%')
       .padding(4)
       .borderRadius(22)
-      .backgroundColor('#33061531')
+      .backgroundColor('#52061531')
+      .border({ width: 0.7, color: '#45FFFFFF' })
     }
     .width('100%')
     .constraintSize({ minHeight: this.dashboardWidth >= 820 && !this.stackedWide() &&

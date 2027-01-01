@@ -101,6 +101,18 @@ export struct SlidingSelection {
   }
 }
 
+// A shared, opaque track separates the options from both wallpapers and plain pages.
+export class SegmentTrack implements AttributeModifier<CommonAttribute> {
+  private dark: boolean;
+
+  constructor(dark: boolean) { this.dark = dark; }
+
+  applyNormalAttribute(view: CommonAttribute): void {
+    view.backgroundColor(this.dark ? '#283342' : '#D3DEEB');
+    view.border({ width: 0.8, color: this.dark ? '#506075' : '#ACBED3' });
+  }
+}
+
 @Component
 export struct SectionPicker {
   @Prop selected: number;
@@ -112,14 +124,18 @@ export struct SectionPicker {
   @State private preview: number = -1;
   onSelect: (index: number) => void = () => {};
 
+  private active(index: number): boolean {
+    return (this.preview >= 0 ? this.preview : this.selected) === index;
+  }
+
   @Builder
   item(index: number) {
     Text(index === 0 ? this.first : (index === 1 ? this.second : this.third))
-      .fontSize(this.fontSize).fontWeight(500).maxLines(1)
+      .fontSize(this.fontSize).fontWeight(this.active(index) ? 600 : 500).maxLines(1)
       .textOverflow({ overflow: TextOverflow.Ellipsis })
       .textAlign(TextAlign.Center)
-      .fontColor((this.preview >= 0 ? this.preview : this.selected) === index ?
-        this.palette.textPrimary : this.palette.textSecondary)
+      .fontColor(this.active(index) ? (this.palette.isDark ? '#FFFFFF' : '#095CB9') :
+        (this.palette.isDark ? '#CAD6E6' : '#394B60'))
       .height(34).layoutWeight(1)
       .onClick(() => this.onSelect(index))
   }
@@ -128,7 +144,8 @@ export struct SectionPicker {
     Column() {
       SlidingSelection({
         selected: this.selected, count: this.third.length > 0 ? 3 : 2, gap: 2, itemHeight: 34, radius: 17,
-        fill: this.palette.isDark ? '#454C59' : '#FFFFFF', indicatorStroke: Color.Transparent,
+        fill: this.palette.isDark ? '#415D7C' : '#FFFFFF',
+        indicatorStroke: this.palette.isDark ? '#6588AB' : '#B9CBE2',
         onPreview: (index: number) => { this.preview = index; },
         onSelect: (index: number) => this.onSelect(index)
       }) {
@@ -139,7 +156,7 @@ export struct SectionPicker {
         }.width('100%')
       }
     }
-    .width('100%').padding(3).borderRadius(20)
-    .backgroundColor(this.palette.isDark ? '#C4252B36' : '#AAE1E7EF')
+    .width('100%').padding(2.2).borderRadius(20)
+    .attributeModifier(new SegmentTrack(this.palette.isDark))
   }
 }

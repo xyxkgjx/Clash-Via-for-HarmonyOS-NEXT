@@ -1,6 +1,7 @@
 import { ProfileSignals } from '../services/ProfileAlerts';
 import { HdsTabs, HdsTabsFloatingStyle, hdsMaterial } from '@kit.UIDesignKit';
-import { DialogMask, dialogOption, GlassSurface, MenuAnchor, menuBlur, menuOpacity, surfaceTint, tintedColor, settle, layerTransition } from '../components/Glass';
+import { DialogMask, dialogOption, GlassSurface, MenuAnchor, menuBlur, menuOpacity, surfaceTint, tintedColor, settle, layerTransition,
+  vpnFace, vpnGlyph, vpnProgressFace, vpnProgressInk } from '../components/Glass';
 import { common, ConfigurationConstant, Want } from '@kit.AbilityKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { connection, vpnExtension } from '@kit.NetworkKit';
@@ -193,6 +194,7 @@ struct Index {
     this.runtimeAlerts = signals.codes();
   }
   @State @Watch('releaseHiddenProxyData') private isBusy: boolean = false;
+  @State private vpnProgress: string = '';
   @State private applyingTitle: string = '';
   @State private applyingTarget: string = '';
   @State private applyingSeconds: number = 0;
@@ -1229,6 +1231,7 @@ struct Index {
 
     if (this.isRunning) {
       this.isBusy = true;
+      this.vpnProgress = this.strings.statusStopping;
       try {
         const prevState = storageService.loadVpnState();
         storageService.saveVpnState({
@@ -1262,6 +1265,7 @@ struct Index {
         const msg = err instanceof Error ? err.message : JSON.stringify(err);
         showToast(this.getUIContext(), msg);
       } finally {
+        this.vpnProgress = '';
         this.isBusy = false;
         if (!this.isRunning && this.activeTab === 'proxies') { this.loadPreview(); }
       }
@@ -1293,9 +1297,11 @@ struct Index {
     this.vpnErrorReason = '';
     this.vpnErrorDetail = '';
     this.isBusy = true;
-    this.clearPreview();
-    const otherVpnBeforeStart = await this.hasOtherActiveVpn();
+    this.vpnProgress = this.strings.statusStarting;
+    let otherVpnBeforeStart = false;
     try {
+      this.clearPreview();
+      otherVpnBeforeStart = await this.hasOtherActiveVpn();
       // A recovery reuses the last profile. Only the extension needs to parse it again.
       if (!silent) {
         const check = await profileService.validateYamlFileAsync(activeProf.filePath);
@@ -1393,6 +1399,7 @@ struct Index {
       }
       return false;
     } finally {
+      this.vpnProgress = '';
       this.isBusy = false;
       if (!this.isRunning && this.activeTab === 'proxies') { this.loadPreview(); }
     }
@@ -2375,13 +2382,13 @@ struct Index {
         Column() {
           if (this.prefs.railCollapsed) {
             Column({ space: 5 }) {
-              if (this.isBusy) {
-                LoadingProgress().width(22).height(22).color(this.palette.accent)
+              if (this.vpnProgress) {
+                LoadingProgress().width(22).height(22).color(vpnProgressInk(this.palette.isDark))
               } else {
                 SymbolGlyph($r('sys.symbol.power')).fontSize(22)
-                  .fontColor([this.isRunning ? this.palette.success : this.palette.textSecondary])
+                  .fontColor([vpnGlyph(this.palette.isDark, this.isRunning)])
               }
-              if (this.isRunning) {
+              if (this.isRunning && !this.vpnProgress) {
                 Text('↓ ' + formatSpeed(this.snapshot.downNow))
                   .fontSize(11).minFontSize(8).maxFontSize(11).maxLines(1)
                   .width('100%').textAlign(TextAlign.Center).fontColor(this.palette.textPrimary)
@@ -2389,7 +2396,7 @@ struct Index {
                   .fontSize(11).minFontSize(8).maxFontSize(11).maxLines(1)
                   .width('100%').textAlign(TextAlign.Center).fontColor(this.palette.textSecondary)
               } else {
-                Text(this.strings.statusStopped).fontSize(11).maxLines(1)
+                Text(this.vpnProgress || this.strings.statusStopped).fontSize(11).maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis }).fontColor(this.palette.textSecondary)
               }
             }
@@ -2398,7 +2405,7 @@ struct Index {
             .backgroundColor(this.resolveBg('rail_vpn_collapsed',
               this.isRunning ? this.palette.bgChipActive : this.palette.bgElevated,
               this.palette.bgHover, this.palette.bgPressed))
-            .accessibilityText(this.isRunning ? this.strings.tapToStop : this.strings.tapToStart)
+            .accessibilityText(this.vpnProgress || (this.isRunning ? this.strings.tapToStop : this.strings.tapToStart))
             .margin({ top: 12, bottom: this.isCompactHeight() ? 10 : 16 })
             .enabled(!this.isBusy)
             .hoverEffect(HoverEffect.None)
@@ -2418,31 +2425,29 @@ struct Index {
           } else {
             Column({ space: 6 }) {
               Row({ space: 8 }) {
-                if (this.isBusy) {
-                  LoadingProgress().width(12).height(12).color(this.palette.accent)
-                } else {
-                  Column()
-                    .width(8)
-                    .height(8)
-                    .borderRadius(4)
-                    .backgroundColor(this.isRunning ? this.palette.success : this.palette.textMuted)
-                }
-                Text(this.isRunning ? this.strings.statusRunning : this.strings.statusStopped)
+                Column().width(8).height(8).borderRadius(4)
+                  .backgroundColor(this.vpnProgress ? vpnProgressInk(this.palette.isDark) :
+                    vpnGlyph(this.palette.isDark, this.isRunning))
+                Text(this.vpnProgress || (this.isRunning ? this.strings.statusRunning : this.strings.statusStopped))
                   .fontSize(this.sz(12.5))
                   .fontWeight(600)
                   .fontColor(this.palette.textPrimary)
                   .layoutWeight(1)
 
                 Row() {
-                  SymbolGlyph($r('sys.symbol.power'))
-                .fontSize(this.sz(16))
-                .fontColor([this.isRunning ? this.palette.success : this.palette.accent])
+                  if (this.vpnProgress) {
+                    LoadingProgress().width(16).height(16).color(vpnProgressInk(this.palette.isDark))
+                  } else {
+                    SymbolGlyph($r('sys.symbol.power')).fontSize(this.sz(16))
+                      .fontColor([vpnGlyph(this.palette.isDark, this.isRunning)])
+                  }
                 }
                 .width(24)
                 .height(24)
                 .justifyContent(FlexAlign.Center)
                 .borderRadius(8)
-                .backgroundColor(this.isRunning ? this.palette.bgDangerSoft : this.palette.bgChipActive)
+                .backgroundColor(this.vpnProgress ? vpnProgressFace(this.palette.isDark) :
+                  vpnFace(this.palette.isDark, this.isRunning))
               }
               .width('100%')
               .alignItems(VerticalAlign.Center)
@@ -2455,6 +2460,7 @@ struct Index {
                   .alignSelf(ItemAlign.Start)
               } else {
                 Text(this.strings.tapToStartVpn)
+                  .visibility(this.vpnProgress ? Visibility.Hidden : Visibility.Visible)
                   .fontSize(this.sz(11))
                   .fontColor(this.palette.accent)
                   .maxLines(1)
@@ -2643,6 +2649,7 @@ struct Index {
           ledger: this.ledger,
           isRunning: this.isRunning,
           isBusy: this.isBusy,
+          vpnProgress: this.vpnProgress,
           currentMode: this.currentMode,
           snapshot: this.snapshot,
           activeProfile: this.getActiveProfile(),
@@ -2986,32 +2993,37 @@ struct Index {
             .fontWeight(FontWeight.Bold)
             .fontColor(this.palette.textPrimary)
           Blank()
-          Row({ space: 6 }) {
-            if (this.isBusy) {
-              LoadingProgress().width(12).height(12).color(this.palette.accent)
-            } else {
-              Column()
-                .width(7)
-                .height(7)
-                .borderRadius(3.5)
-                .backgroundColor(this.isRunning ? this.palette.success : this.palette.textMuted)
+          // Keep the speed pill visible even if immersive material drops its tint.
+          Row() {
+            Row({ space: 6 }) {
+              if (this.vpnProgress) {
+                LoadingProgress().width(16).height(16).color(vpnProgressInk(this.palette.isDark))
+              } else {
+                Column().width(7).height(7).borderRadius(3.5)
+                  .backgroundColor(vpnGlyph(this.palette.isDark, this.isRunning))
+              }
+              Text(this.vpnProgress || (this.isRunning ? formatSpeed(this.snapshot.downNow) : this.strings.statusStopped))
+                .fontSize(this.sz(12))
+                .fontWeight(600)
+                .fontColor(this.palette.textPrimary)
+                .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis }).flexShrink(1)
+              if (!this.vpnProgress) {
+                SymbolGlyph($r('sys.symbol.power')).fontSize(this.sz(16))
+                  .fontColor([vpnGlyph(this.palette.isDark, this.isRunning)])
+              }
             }
-            Text(this.isRunning ? formatSpeed(this.snapshot.downNow) : this.strings.statusStopped)
-              .fontSize(this.sz(12))
-              .fontWeight(600)
-              .fontColor(this.isRunning ? this.palette.accent : this.palette.textSecondary)
-            SymbolGlyph($r('sys.symbol.power'))
-                .fontSize(this.sz(16))
-                .fontColor([this.isRunning ? this.palette.success : this.palette.accent])
+            .padding({ left: 13, right: 13, top: 8, bottom: 8 })
+            .borderRadius(22)
+            .backgroundColor(this.vpnProgress ? vpnProgressFace(this.palette.isDark) : this.resolveBg(
+              'top_vpn_pill', vpnFace(this.palette.isDark, this.isRunning),
+              this.palette.isDark ? '#394D66' : '#E4EEFC', this.palette.isDark ? '#304257' : '#D1E3FA'))
+            .border({ width: 0.8, color: this.palette.isDark ? '#596B81' :
+              (this.isRunning && !this.vpnProgress ? '#82C9B3' : '#B6C7DA') })
           }
-          .padding({ left: 13, right: 13, top: 8, bottom: 8 })
+          .constraintSize({ maxWidth: '50%' })
           .borderRadius(22)
-          .attributeModifier(new GlassSurface(this.palette, 'control', this.resolveBg(
-              'top_vpn_pill',
-              this.isRunning ? this.palette.bgChipActive : this.palette.bgCard,
-              this.isRunning ? this.palette.bgChipActiveHover : this.palette.bgHover,
-              this.palette.bgPressed
-            )))
+          .attributeModifier(new GlassSurface(this.palette, 'control', Color.Transparent))
+          .accessibilityText(this.vpnProgress || (this.isRunning ? this.strings.tapToStop : this.strings.tapToStart))
           .enabled(!this.isBusy)
           .hoverEffect(HoverEffect.None)
           .onHover((isHover: boolean) => {

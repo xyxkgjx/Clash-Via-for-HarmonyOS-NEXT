@@ -3,7 +3,7 @@ import { BackupPanel } from './BackupPanel';
 import { common } from '@kit.AbilityKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { helpPopup, SearchField, DialogField, dialogOption, GlassSurface, GlassMenu, MenuAnchor, settle, layerTransition, NativeControl } from './Glass';
-import { SlidingSelection } from './SlidingSelection';
+import { SegmentTrack, SlidingSelection } from './SlidingSelection';
 ﻿import {
   AccessControlMode,
   APP_VERSION_NAME,
@@ -2188,7 +2188,7 @@ export struct SettingsView {
           gap: 4,
           itemHeight: 42,
           radius: 13,
-          fill: this.palette.accent,
+          fill: this.palette.isDark ? '#2364AF' : this.palette.accent,
           indicatorStroke: this.palette.isDark ? '#66FFFFFF' : '#40FFFFFF',
           onPreview: (index: number) => {
             this.backgroundTargetPreview = index < 0 ? '' : (index === 0 ? 'light' : 'dark');
@@ -2202,7 +2202,7 @@ export struct SettingsView {
               Text(this.strings.extra['bgLight'])
                 .fontSize(this.sz(14))
                 .fontWeight(this.activeBackgroundTarget() === 'light' ? 600 : 400)
-                .fontColor(this.activeBackgroundTarget() === 'light' ? '#FFFFFF' : this.palette.textSecondary)
+                .fontColor(this.activeBackgroundTarget() === 'light' ? '#FFFFFF' : (this.palette.isDark ? '#CAD6E6' : '#394B60'))
             }
             .layoutWeight(1)
             .height(42)
@@ -2213,7 +2213,7 @@ export struct SettingsView {
               Text(this.strings.extra['bgDark'])
                 .fontSize(this.sz(14))
                 .fontWeight(this.activeBackgroundTarget() === 'dark' ? 600 : 400)
-                .fontColor(this.activeBackgroundTarget() === 'dark' ? '#FFFFFF' : this.palette.textSecondary)
+                .fontColor(this.activeBackgroundTarget() === 'dark' ? '#FFFFFF' : (this.palette.isDark ? '#CAD6E6' : '#394B60'))
             }
             .layoutWeight(1)
             .height(42)
@@ -2226,7 +2226,7 @@ export struct SettingsView {
       .width('100%')
       .padding(4)
       .borderRadius(17)
-      .backgroundColor(this.palette.bgInput)
+      .attributeModifier(new SegmentTrack(this.palette.isDark))
 
       Column({ space: 10 }) {
         Row({ space: 10 }) {

@@ -28,6 +28,26 @@ export function tintedColor(rgb: string, opacity: number): string {
   return '#' + alpha.toString(16).padStart(2, '0') + rgb;
 }
 
+// These controls must remain legible even when the card tint is fully transparent.
+// Paint their own foreground layer over the system material, not into its tint.
+export function vpnGlyph(dark: boolean, running: boolean): string {
+  if (running) { return dark ? '#66EAC3' : '#007155'; }
+  return dark ? '#FF9996' : '#BB3544';
+}
+
+export function vpnFace(dark: boolean, running: boolean): string {
+  if (running) { return dark ? '#EC15483D' : '#E8D5F8EB'; }
+  return dark ? '#ED343B49' : '#EDFFF6F5';
+}
+
+export function vpnProgressFace(dark: boolean): string {
+  return dark ? '#273B55' : '#F1F7FF';
+}
+
+export function vpnProgressInk(dark: boolean): string {
+  return dark ? '#91C9FF' : '#0961C5';
+}
+
 // Use one timing family for direct manipulation, page changes and floating layers.
 export function settle(): ICurve {
   return curves.interpolatingSpring(0, 1, 340, 32);
