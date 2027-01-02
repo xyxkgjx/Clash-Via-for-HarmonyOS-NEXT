@@ -219,7 +219,7 @@ function validateFullArchive(data: FullArchive): void {
   if (data.preferences.profileAlerts === undefined) { data.preferences.profileAlerts = true; }
   data.preferences.mutedAlerts = subscriptionMuteList(data.preferences.mutedAlerts, data.preferences.alertDefaultsV2 === true);
   data.preferences.alertDefaultsV2 = true;
-  data.preferences.coreLogEnabled = data.preferences.coreLogEnabled !== false;
+  data.preferences.coreLogEnabled = data.preferences.coreLogEnabled === true;
   data.preferences.processLogEnabled = data.preferences.processLogEnabled === true;
   if (data.preferences.enhancedRecovery === undefined) { data.preferences.enhancedRecovery = true; }
   checkSettings(data.network, new NetworkSettings(), ['customAppRecords']);

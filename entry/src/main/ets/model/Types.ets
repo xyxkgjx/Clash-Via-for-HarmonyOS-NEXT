@@ -403,7 +403,7 @@ export class AppPreferences {
   testUrl: string = DEFAULT_TEST_URL;
   selectedMode: TunnelMode = 'rule';
   railCollapsed: boolean = false;
-  coreLogEnabled: boolean = true;
+  coreLogEnabled: boolean = false;
   processLogEnabled: boolean = false;
   logsPaused: boolean = false;
   noticeTitle: string = 'Clash Via 已连接';

@@ -21,7 +21,7 @@ export struct LogsView {
   @Link connections: ConnectionItem[];
   @Prop connectionCount: number = 0;
   @Prop logsPaused: boolean = false;
-  @Prop coreLogEnabled: boolean = true;
+  @Prop coreLogEnabled: boolean = false;
   @Prop @Watch('syncDiagnostics') processLogEnabled: boolean = false;
   @Prop fontScale: number = 1.0;
   @Prop palette: ThemePalette;

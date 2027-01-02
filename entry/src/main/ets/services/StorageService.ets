@@ -481,7 +481,7 @@ export class StorageService {
       if (p.railCollapsed !== undefined) {
         out.railCollapsed = p.railCollapsed === true;
       }
-      out.coreLogEnabled = p.coreLogEnabled !== false;
+      out.coreLogEnabled = p.coreLogEnabled === true;
       out.processLogEnabled = p.processLogEnabled === true;
       if (p.logsPaused !== undefined) {
         out.logsPaused = p.logsPaused === true;
